@@ -1,0 +1,178 @@
+{
+  "name": "Indian Stock Price Monitor",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "documentId": "17K55EMY_EkMMjTUoa72FvnQN95uI27z13Yy5KlLrxHU",
+        "sheetName": "Stocks",
+        "range": "A:A",
+        "options": {}
+      },
+      "name": "Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 3,
+      "position": [460, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "svadivelmpn@gmail.com",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "apiKey",
+              "value": "XD7ALM93MYKUJ0WO"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Set API Key",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol={{ $json.symbol }}.NS&apikey={{ $node[\"Set API Key\"].json.apiKey }}",
+        "options": {}
+      },
+      "name": "Stock API Call",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "functionCode": "const data = $node[\"Stock API Call\"].json;\nconst timeSeries = data['Time Series (Daily)'];\nconst dates = Object.keys(timeSeries).sort().reverse();\n\nconst latestDate = dates[0];\nconst previousDate = dates[1];\n\nconst latestPrice = parseFloat(timeSeries[latestDate]['4. close']);\nconst previousPrice = parseFloat(timeSeries[previousDate]['4. close']);\n\nconst priceDrop = previousPrice - latestPrice;\nconst percentageDrop = (priceDrop / previousPrice) * 100;\n\nreturn [\n  {\n    json: {\n      symbol: $json.symbol,\n      latestPrice: latestPrice,\n      previousPrice: previousPrice,\n      priceDrop: priceDrop,\n      percentageDrop: percentageDrop,\n      latestDate: latestDate,\n      previousDate: previousDate\n    }\n  }\n];"
+      },
+      "name": "Price Comparison",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [1120, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $node[\"Price Comparison\"].json.priceDrop }}",
+              "operation": "larger",
+              "value2": 0
+            }
+          ]
+        }
+      },
+      "name": "Price Drop Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [1340, 300]
+    },
+    {
+      "parameters": {
+        "to": "+91XXXXXXXXXX",
+        "text": "=🚨 Stock Alert: {{ $node[\"Price Comparison\"].json.symbol }} price dropped by ₹{{ $node[\"Price Comparison\"].json.priceDrop.toFixed(2) }} ({{ $node[\"Price Comparison\"].json.percentageDrop.toFixed(2) }}%)\n\nLatest Price: ₹{{ $node[\"Price Comparison\"].json.latestPrice }}\nPrevious Price: ₹{{ $node[\"Price Comparison\"].json.previousPrice }}\nDate: {{ $node[\"Price Comparison\"].json.latestDate }}"
+      },
+      "name": "WhatsApp Notification",
+      "type": "n8n-nodes-base.whatsAppBusiness",
+      "typeVersion": 1,
+      "position": [1560, 200],
+      "credentials": {
+        "whatsAppBusinessApi": {
+          "id": "360dialog_api_key_placeholder",
+          "name": "WhatsApp Business API"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Set API Key",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set API Key": {
+      "main": [
+        [
+          {
+            "node": "Stock API Call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stock API Call": {
+      "main": [
+        [
+          {
+            "node": "Price Comparison",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Price Comparison": {
+      "main": [
+        [
+          {
+            "node": "Price Drop Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Price Drop Check": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {},
+  "staticData": null
+}

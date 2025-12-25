@@ -1,0 +1,26 @@
+[build]
+builder = "dockerfile"
+
+[deploy]
+healthcheckPath = "/healthz"
+healthcheckTimeout = 300
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 10
+
+[[services]]
+id = "n8n"
+sourceDir = "/"
+
+[services.variables]
+# Railway will auto-populate these - you can override in dashboard
+N8N_HOST = "0.0.0.0"
+N8N_PORT = "5678"
+N8N_PROTOCOL = "https"
+NODE_ENV = "production"
+TZ = "Asia/Kolkata"
+N8N_BASIC_AUTH_ACTIVE = "true"
+N8N_BASIC_AUTH_USER = "admin"
+# Set these in Railway dashboard for security
+# N8N_BASIC_AUTH_PASSWORD = "your_secure_password"
+# N8N_ENCRYPTION_KEY = "32_char_random_string"
+# WEBHOOK_URL = "https://your-app.up.railway.app/"
